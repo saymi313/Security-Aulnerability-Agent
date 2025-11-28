@@ -41,7 +41,7 @@ scanner = VulnerabilityScanner()
 ltm_manager = LTMManager(cache_file="ltm/cache.json")
 
 # Get base URL from environment or default
-BASE_URL = os.getenv("BASE_URL", "http://localhost:8000")
+BASE_URL = os.getenv("BASE_URL", "https://security-vulnerability-agent.onrender.com")
 report_generator = ReportGenerator(
     reports_dir="reports",
     templates_dir="templates",

@@ -7,6 +7,18 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.104%2B-009688)]()
 [![License](https://img.shields.io/badge/license-MIT-blue)]()
 
+## 🌐 **Live Deployment**
+
+**Production URL:** https://security-vulnerability-agent.onrender.com
+
+**Quick Links:**
+- 🏠 **Home:** https://security-vulnerability-agent.onrender.com/
+- 💚 **Health Check:** https://security-vulnerability-agent.onrender.com/health
+- 🎮 **Frontend:** https://security-vulnerability-agent.onrender.com/frontend
+- 📊 **Execute API:** https://security-vulnerability-agent.onrender.com/execute
+
+**Status:** 🟢 Live and operational
+
 ---
 
 ## 📋 Table of Contents
