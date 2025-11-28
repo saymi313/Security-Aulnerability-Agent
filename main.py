@@ -40,8 +40,9 @@ app.add_middleware(
 scanner = VulnerabilityScanner()
 ltm_manager = LTMManager(cache_file="ltm/cache.json")
 
-# Get base URL from environment or default
-BASE_URL = os.getenv("BASE_URL", "https://security-vulnerability-agent.onrender.com")
+# Get base URL from environment or detect automatically
+# This works for both localhost and production
+BASE_URL = os.getenv("BASE_URL", None)  # Will be set dynamically per request
 report_generator = ReportGenerator(
     reports_dir="reports",
     templates_dir="templates",
@@ -60,7 +61,11 @@ async def root():
         "endpoints": {
             "health": "/health",
             "execute": "/execute",
-            "reports": "/reports",
+            "reports_list": "/reports/list",
+            "reports_files": "/reports/{filename}",
+            "cache_stats": "/cache/stats",
+            "cache_cleanup": "/cache/cleanup",
+            "cache_clear": "/cache/clear",
             "frontend": "/frontend"
         }
     }
@@ -139,11 +144,15 @@ async def execute_task(request: Request):
     }
     """
     try:
+        # Get base URL from request (works for both localhost and production)
+        base_url = f"{request.url.scheme}://{request.url.netloc}"
+        
         # Parse incoming request
         request_data = await request.json()
         print(f"\n[SVA] Received task request:")
         print(f"  Message ID: {request_data.get('message_id')}")
         print(f"  Sender: {request_data.get('sender')}")
+        print(f"  Base URL: {base_url}")
         
         # Validate request structure
         if not _validate_request(request_data):
@@ -182,8 +191,8 @@ async def execute_task(request: Request):
             
             # Get report URLs from cached results
             scan_id = cached_results.get("scan_id")
-            json_url = f"{BASE_URL}/reports/{scan_id}.json"
-            html_url = f"{BASE_URL}/reports/{scan_id}.html"
+            json_url = f"{base_url}/reports/{scan_id}.json"
+            html_url = f"{base_url}/reports/{scan_id}.html"
             
             # Build response with cached data
             response = _create_success_response(
@@ -208,7 +217,8 @@ async def execute_task(request: Request):
         print("\n[SVA] Generating reports...")
         report_urls = report_generator.generate_reports(
             scan_results,
-            from_cache=False
+            from_cache=False,
+            base_url=base_url
         )
         
         # Step 4: Save to LTM for future use

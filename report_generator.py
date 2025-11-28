@@ -43,7 +43,8 @@ class ReportGenerator:
     def generate_reports(
         self,
         scan_results: Dict[str, Any],
-        from_cache: bool = False
+        from_cache: bool = False,
+        base_url: str = None
     ) -> Dict[str, str]:
         """
         Generate both JSON and HTML reports
@@ -51,11 +52,16 @@ class ReportGenerator:
         Args:
             scan_results: Dictionary containing scan results
             from_cache: Whether results came from cache
+            base_url: Dynamic base URL for report links (overrides self.base_url)
             
         Returns:
             Dictionary with report URLs
         """
         print("[Report Generator] Generating reports...")
+        
+        # Use provided base_url or fallback to instance base_url
+        if base_url is None:
+            base_url = self.base_url if self.base_url else "http://localhost:8000"
         
         # Add cache flag to results
         scan_results["from_cache"] = from_cache
@@ -67,7 +73,7 @@ class ReportGenerator:
         
         # Generate JSON report
         json_path = self.generate_json_report(scan_results, json_filename)
-        json_url = f"{self.base_url}/reports/{json_filename}"
+        json_url = f"{base_url}/reports/{json_filename}"
         
         # Generate HTML report
         html_path = self.generate_html_report(scan_results, html_filename)
