@@ -77,7 +77,7 @@ class ReportGenerator:
         
         # Generate HTML report
         html_path = self.generate_html_report(scan_results, html_filename)
-        html_url = f"{self.base_url}/reports/{html_filename}"
+        html_url = f"{base_url}/reports/{html_filename}"
         
         print(f"[Report Generator] Reports generated successfully")
         print(f"  - JSON: {json_path}")

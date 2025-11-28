@@ -49,6 +49,10 @@ report_generator = ReportGenerator(
     base_url=BASE_URL
 )
 
+# In-memory report cache for ephemeral storage (Render compatibility)
+# This ensures reports are accessible even if disk storage is cleared
+REPORT_CACHE: Dict[str, Dict[str, Any]] = {}
+
 @app.get("/")
 async def root():
     """Root endpoint with agent information"""
@@ -194,6 +198,36 @@ async def execute_task(request: Request):
             json_url = f"{base_url}/reports/{scan_id}.json"
             html_url = f"{base_url}/reports/{scan_id}.html"
             
+            # Ensure cached reports are in memory (may have been cleared)
+            json_filename = f"{scan_id}.json"
+            html_filename = f"{scan_id}.html"
+            
+            if json_filename not in REPORT_CACHE:
+                try:
+                    json_path = os.path.join("reports", json_filename)
+                    if os.path.exists(json_path):
+                        with open(json_path, 'r', encoding='utf-8') as f:
+                            REPORT_CACHE[json_filename] = {
+                                "content": f.read(),
+                                "content_type": "application/json",
+                                "timestamp": datetime.now()
+                            }
+                except Exception as e:
+                    print(f"[SVA] Warning: Could not load cached JSON report: {e}")
+            
+            if html_filename not in REPORT_CACHE:
+                try:
+                    html_path = os.path.join("reports", html_filename)
+                    if os.path.exists(html_path):
+                        with open(html_path, 'r', encoding='utf-8') as f:
+                            REPORT_CACHE[html_filename] = {
+                                "content": f.read(),
+                                "content_type": "text/html",
+                                "timestamp": datetime.now()
+                            }
+                except Exception as e:
+                    print(f"[SVA] Warning: Could not load cached HTML report: {e}")
+            
             # Build response with cached data
             response = _create_success_response(
                 message_id,
@@ -220,6 +254,36 @@ async def execute_task(request: Request):
             from_cache=False,
             base_url=base_url
         )
+        
+        # Step 3.5: Cache reports in memory for Render ephemeral storage
+        scan_id = scan_results.get("scan_id")
+        try:
+            json_filename = f"{scan_id}.json"
+            html_filename = f"{scan_id}.html"
+            
+            # Read and cache JSON report
+            json_path = os.path.join("reports", json_filename)
+            if os.path.exists(json_path):
+                with open(json_path, 'r', encoding='utf-8') as f:
+                    REPORT_CACHE[json_filename] = {
+                        "content": f.read(),
+                        "content_type": "application/json",
+                        "timestamp": datetime.now()
+                    }
+            
+            # Read and cache HTML report
+            html_path = os.path.join("reports", html_filename)
+            if os.path.exists(html_path):
+                with open(html_path, 'r', encoding='utf-8') as f:
+                    REPORT_CACHE[html_filename] = {
+                        "content": f.read(),
+                        "content_type": "text/html",
+                        "timestamp": datetime.now()
+                    }
+            
+            print(f"[SVA] Reports cached in memory for {scan_id}")
+        except Exception as e:
+            print(f"[SVA] Warning: Failed to cache reports in memory: {e}")
         
         # Step 4: Save to LTM for future use
         print("[SVA] Saving results to LTM cache...")
@@ -377,13 +441,66 @@ def _create_error_response(
     return response
 
 
+@app.get("/reports/{filename}")
+async def get_report(filename: str):
+    """
+    Serve reports from memory cache (for Render ephemeral storage compatibility)
+    Falls back to disk if not in cache
+    """
+    # First try memory cache
+    if filename in REPORT_CACHE:
+        cached_report = REPORT_CACHE[filename]
+        content_type = cached_report["content_type"]
+        content = cached_report["content"]
+        
+        if content_type == "text/html":
+            return HTMLResponse(content=content)
+        else:
+            return JSONResponse(content=json.loads(content))
+    
+    # Fallback to disk
+    file_path = os.path.join("reports", filename)
+    if os.path.exists(file_path):
+        with open(file_path, 'r', encoding='utf-8') as f:
+            content = f.read()
+            
+        # Cache it for next time
+        if filename.endswith('.json'):
+            REPORT_CACHE[filename] = {
+                "content": content,
+                "content_type": "application/json",
+                "timestamp": datetime.now()
+            }
+            return JSONResponse(content=json.loads(content))
+        elif filename.endswith('.html'):
+            REPORT_CACHE[filename] = {
+                "content": content,
+                "content_type": "text/html",
+                "timestamp": datetime.now()
+            }
+            return HTMLResponse(content=content)
+    
+    # Report not found
+    raise HTTPException(status_code=404, detail=f"Report {filename} not found")
+
+
 @app.get("/reports/list")
 async def list_reports():
-    """List all available reports"""
-    reports = report_generator.list_reports()
+    """List all available reports (from memory cache and disk)"""
+    # Get reports from memory
+    memory_reports = list(REPORT_CACHE.keys())
+    
+    # Get reports from disk
+    disk_reports = report_generator.list_reports()
+    
+    # Combine and deduplicate
+    all_reports = list(set(memory_reports + [r.get("filename") for r in disk_reports if r.get("filename")]))
+    
     return {
         "agent": "sva_agent",
-        "reports": reports
+        "reports": all_reports,
+        "in_memory": len(memory_reports),
+        "on_disk": len(disk_reports)
     }
 
 
@@ -414,13 +531,17 @@ async def cleanup_cache():
 
 @app.post("/cache/clear")
 async def clear_cache():
-    """Clear ALL cache entries (for testing)"""
+    """Clear ALL cache entries including memory cache (for testing)"""
     try:
         # Clear LTM cache completely
         with open("ltm/cache.json", 'w') as f:
             json.dump([], f)
         
-        # Remove all reports
+        # Clear memory cache
+        memory_reports = len(REPORT_CACHE)
+        REPORT_CACHE.clear()
+        
+        # Remove all reports from disk
         import glob
         reports_removed = 0
         for report_file in glob.glob("reports/*.json") + glob.glob("reports/*.html"):
@@ -435,7 +556,8 @@ async def clear_cache():
             "agent": "sva_agent",
             "status": "All cache cleared",
             "cache_entries_cleared": "All",
-            "reports_removed": reports_removed,
+            "memory_reports_cleared": memory_reports,
+            "disk_reports_removed": reports_removed,
             "timestamp": datetime.now().isoformat()
         }
     except Exception as e:
@@ -447,8 +569,8 @@ async def clear_cache():
         }
 
 
-# Mount static files for reports (must be AFTER all API routes to avoid conflicts)
-app.mount("/reports", StaticFiles(directory="reports"), name="reports")
+# Reports are now served dynamically via /reports/{filename} endpoint
+# This ensures compatibility with Render's ephemeral storage
 
 
 # Startup event
