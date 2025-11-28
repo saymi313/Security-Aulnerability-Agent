@@ -106,6 +106,37 @@ async def health_check():
     }
 
 
+@app.get("/execute")
+async def execute_info():
+    """
+    GET request to /execute - provides endpoint information
+    The actual scanning endpoint requires POST requests with JSON payload
+    """
+    return {
+        "agent": "sva_agent",
+        "endpoint": "/execute",
+        "method": "POST",
+        "status": "operational",
+        "message": "This endpoint requires a POST request with JSON payload. See documentation for details.",
+        "documentation": "https://github.com/saymi313/Security-Vulnerability-Agent/blob/main/SUPERVISOR_API_SPECIFICATION.md",
+        "example_request": {
+            "message_id": "sup-msg-001",
+            "sender": "supervisor",
+            "recipient": "sva_agent",
+            "type": "task_assignment",
+            "timestamp": "2025-11-28T12:00:00Z",
+            "task": {
+                "action": "perform_scan",
+                "target": "local",
+                "applications": [],
+                "scan_type": "full"
+            }
+        },
+        "test_with_curl": 'curl -X POST https://security-vulnerability-agent.onrender.com/execute -H "Content-Type: application/json" -d \'{"message_id":"test-001","sender":"supervisor","recipient":"sva_agent","type":"task_assignment","timestamp":"2025-11-28T12:00:00Z","task":{"action":"perform_scan","target":"local","applications":["python"],"scan_type":"quick"}}\'',
+        "frontend_url": "https://security-vulnerability-agent.onrender.com/frontend"
+    }
+
+
 @app.post("/execute")
 async def execute_task(request: Request):
     """
