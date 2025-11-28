@@ -1,0 +1,66 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+venv/
+env/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Project Specific
+ltm/cache.json
+reports/*.json
+reports/*.html
+!reports/.gitkeep
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Test files (keep them but ignore outputs)
+test_*.pyc
+
+# Temporary files
+*.tmp
+*.bak
+FINAL_FIX_STEPS.md
+RESTART_AGENT_NOW.md
+FIX_CONFIRMED_WORKING.md
+DO_THIS_NOW.md
+CACHE_CLEANUP_GUIDE.md
+DETECTION_FIX.md
+NOT_INSTALLED_FEATURE.md
+FINAL_FIX_NO_DEMO.md
+STOP_AND_START.bat
+OPEN_FRONTEND.bat
+test_fix.py
+test_php_ruby.py
+VERIFY_FIX.py

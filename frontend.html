@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Vulnerability Agent - Control Panel</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header .subtitle {
+            color: #7f8c8d;
+            font-size: 1.1em;
+        }
+
+        .status-bar {
+            background: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #95a5a6;
+        }
+
+        .status-dot.online {
+            background: #27ae60;
+            box-shadow: 0 0 10px #27ae60;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .button-grid {
+            display: grid;
+            gap: 15px;
+        }
+
+        .btn {
+            padding: 15px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn-info {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: white;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 1em;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .output-box {
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            white-space: pre-wrap;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-card.critical {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+        }
+
+        .stat-card.high {
+            background: linear-gradient(135deg, #ffa502 0%, #ff6348 100%);
+        }
+
+        .stat-card.medium {
+            background: linear-gradient(135deg, #feca57 0%, #ff9ff3 100%);
+        }
+
+        .stat-card.low {
+            background: linear-gradient(135deg, #48dbfb 0%, #0abde3 100%);
+        }
+
+        .stat-card .number {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-card .label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .app-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .app-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .app-checkbox:hover {
+            background: #e9ecef;
+        }
+
+        .app-checkbox input[type="checkbox"] {
+            width: auto;
+            cursor: pointer;
+        }
+
+        .quick-actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .quick-actions button {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 5px;
+            background: #e9ecef;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+
+        .quick-actions button:hover {
+            background: #dee2e6;
+        }
+
+        .reports-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .report-item {
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .report-item:hover {
+            background: #e9ecef;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .badge-cache {
+            background: #17a2b8;
+            color: white;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .results-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🛡️ Security Vulnerability Agent</h1>
+            <div class="subtitle">Control Panel - Test Interface</div>
+        </div>
+
+        <!-- Status Bar -->
+        <div class="status-bar">
+            <div class="status-indicator">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">Checking agent status...</span>
+            </div>
+            <div>
+                <strong>Agent URL:</strong> <span id="agentUrl">http://localhost:8000</span>
+            </div>
+        </div>
+
+        <!-- Main Grid -->
+        <div class="main-grid">
+            <!-- Quick Scans -->
+            <div class="card">
+                <h2>⚡ Quick Scans</h2>
+                <div class="button-grid">
+                    <button class="btn btn-primary" onclick="quickScan('auto')">
+                        <span>🔍 Auto-Detect Scan</span>
+                        <span>→</span>
+                    </button>
+                    <button class="btn btn-success" onclick="quickScan('quick')">
+                        <span>⚡ Quick Scan (3 apps)</span>
+                        <span>→</span>
+                    </button>
+                    <button class="btn btn-info" onclick="quickScan('full')">
+                        <span>📊 Full Scan (10+ apps)</span>
+                        <span>→</span>
+                    </button>
+                    <button class="btn btn-warning" onclick="scanCritical()">
+                        <span>🔥 Critical Apps Only</span>
+                        <span>→</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- System Actions -->
+            <div class="card">
+                <h2>⚙️ System Actions</h2>
+                <div class="button-grid">
+                    <button class="btn btn-info" onclick="checkHealth()">
+                        <span>💚 Health Check</span>
+                        <span>→</span>
+                    </button>
+                    <button class="btn btn-info" onclick="getCacheStats()">
+                        <span>📊 Cache Statistics</span>
+                        <span>→</span>
+                    </button>
+                    <button class="btn btn-warning" onclick="cleanupCache()">
+                        <span>🧹 Clean Up Old Cache</span>
+                        <span>→</span>
+                    </button>
+                    <button class="btn btn-danger" onclick="clearAllCache()">
+                        <span>🗑️ Clear ALL Cache</span>
+                        <span>→</span>
+                    </button>
+                    <button class="btn btn-info" onclick="viewReports()">
+                        <span>📄 View Reports</span>
+                        <span>→</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Custom Scan -->
+        <div class="card">
+            <h2>🎯 Custom Scan</h2>
+            
+            <div class="quick-actions">
+                <button onclick="selectAllApps()">Select All</button>
+                <button onclick="deselectAllApps()">Deselect All</button>
+                <button onclick="selectCriticalApps()">Critical Only</button>
+                <button onclick="selectWebApps()">Web Stack</button>
+            </div>
+
+            <div class="app-selector" id="appSelector">
+                <!-- Will be populated by JavaScript -->
+            </div>
+
+            <div class="form-group">
+                <label>Scan Type:</label>
+                <select id="customScanType">
+                    <option value="quick">Quick Scan</option>
+                    <option value="full">Full Scan</option>
+                </select>
+            </div>
+
+            <button class="btn btn-primary" onclick="runCustomScan()" style="width: 100%;">
+                <span>🚀 Run Custom Scan</span>
+                <span>→</span>
+            </button>
+        </div>
+
+        <!-- Results Display -->
+        <div class="card full-width">
+            <h2>📊 Results & Output</h2>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p style="margin-top: 10px; color: #7f8c8d;">Scanning... Please wait...</p>
+            </div>
+
+            <div id="resultsDisplay" style="display: none;">
+                <div class="results-grid">
+                    <div class="stat-card critical">
+                        <div class="number" id="criticalCount">0</div>
+                        <div class="label">CRITICAL</div>
+                    </div>
+                    <div class="stat-card high">
+                        <div class="number" id="highCount">0</div>
+                        <div class="label">HIGH</div>
+                    </div>
+                    <div class="stat-card medium">
+                        <div class="number" id="mediumCount">0</div>
+                        <div class="label">MEDIUM</div>
+                    </div>
+                    <div class="stat-card low">
+                        <div class="number" id="lowCount">0</div>
+                        <div class="label">LOW</div>
+                    </div>
+                </div>
+
+                <div style="margin: 20px 0; padding: 15px; background: #e8f5e9; border-radius: 8px; border-left: 4px solid #4caf50;">
+                    <strong>Summary:</strong> <span id="summaryText">-</span>
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                    <button class="btn btn-success" onclick="openReport('html')" style="flex: 1;">
+                        📄 Open HTML Report
+                    </button>
+                    <button class="btn btn-info" onclick="openReport('json')" style="flex: 1;">
+                        📋 Open JSON Report
+                    </button>
+                </div>
+            </div>
+
+            <div class="output-box" id="outputBox">
+                👋 Welcome! Click any button above to start testing your agent.
+
+Ready to scan for vulnerabilities!
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000';
+        let lastScanResult = null;
+
+        // Application list
+        const applications = {
+            'Critical': ['log4j', 'struts'],
+            'Web Servers': ['nginx', 'apache', 'tomcat', 'iis'],
+            'Databases': ['mysql', 'postgresql', 'mongodb', 'redis', 'mariadb'],
+            'Languages': ['python', 'node', 'php', 'java', 'ruby'],
+            'Security': ['openssl', 'openssh'],
+            'DevOps': ['docker', 'kubernetes', 'jenkins', 'git'],
+            'Frameworks': ['django', 'flask', 'spring', 'rails'],
+            'CMS': ['wordpress', 'joomla', 'drupal'],
+            'Monitoring': ['elasticsearch', 'grafana'],
+            'Browsers': ['chrome', 'firefox']
+        };
+
+        // Initialize app selector
+        function initAppSelector() {
+            const selector = document.getElementById('appSelector');
+            for (const [category, apps] of Object.entries(applications)) {
+                apps.forEach(app => {
+                    const div = document.createElement('div');
+                    div.className = 'app-checkbox';
+                    div.innerHTML = `
+                        <input type="checkbox" id="app-${app}" value="${app}">
+                        <label for="app-${app}" style="cursor: pointer; margin: 0;">${app}</label>
+                    `;
+                    selector.appendChild(div);
+                });
+            }
+        }
+
+        // Check agent health on load
+        async function checkAgentStatus() {
+            try {
+                const response = await fetch(`${API_URL}/health`);
+                if (response.ok) {
+                    document.getElementById('statusDot').classList.add('online');
+                    document.getElementById('statusText').textContent = 'Agent Online';
+                    return true;
+                }
+            } catch (error) {
+                document.getElementById('statusText').textContent = 'Agent Offline - Start the agent first!';
+            }
+            return false;
+        }
+
+        // Log to output box
+        function log(message, isJson = false) {
+            const outputBox = document.getElementById('outputBox');
+            if (isJson) {
+                outputBox.textContent = JSON.stringify(message, null, 2);
+            } else {
+                outputBox.textContent += '\n' + message;
+            }
+            outputBox.scrollTop = outputBox.scrollHeight;
+        }
+
+        function clearLog() {
+            document.getElementById('outputBox').textContent = '';
+        }
+
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'block' : 'none';
+            if (!show) {
+                document.getElementById('resultsDisplay').style.display = 'none';
+            }
+        }
+
+        function showResults(result) {
+            const results = result.results;
+            document.getElementById('resultsDisplay').style.display = 'block';
+            document.getElementById('criticalCount').textContent = results.critical || 0;
+            document.getElementById('highCount').textContent = results.high || 0;
+            document.getElementById('mediumCount').textContent = results.medium || 0;
+            document.getElementById('lowCount').textContent = results.low || 0;
+            document.getElementById('summaryText').textContent = results.summary || '-';
+            lastScanResult = results;
+        }
+
+        // Health Check
+        async function checkHealth() {
+            clearLog();
+            log('🔍 Checking agent health...');
+            
+            try {
+                const response = await fetch(`${API_URL}/health`);
+                const data = await response.json();
+                log('\n✅ Health Check Result:', false);
+                log(data, true);
+            } catch (error) {
+                log('\n❌ Error: ' + error.message);
+            }
+        }
+
+        // Quick Scan
+        async function quickScan(type) {
+            clearLog();
+            showLoading(true);
+            
+            let applications = [];
+            let scanType = 'full';
+            
+            if (type === 'quick') {
+                scanType = 'quick';
+                log('⚡ Starting Quick Scan (3 apps)...');
+            } else if (type === 'auto') {
+                log('🔍 Starting Auto-Detect Scan (will detect YOUR software)...');
+            } else if (type === 'full') {
+                log('📊 Starting Full Scan...');
+            }
+
+            const payload = {
+                message_id: `test-${Date.now()}`,
+                sender: 'test_frontend',
+                recipient: 'sva_agent',
+                type: 'task_assignment',
+                task: {
+                    action: 'perform_scan',
+                    target: 'local',
+                    scan_type: scanType
+                },
+                timestamp: new Date().toISOString()
+            };
+
+            if (type !== 'auto') {
+                payload.task.applications = [];
+            }
+
+            try {
+                log('\n📤 Sending request...');
+                const response = await fetch(`${API_URL}/execute`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                showLoading(false);
+
+                if (result.status === 'SUCCESS') {
+                    log('\n✅ Scan completed successfully!');
+                    log(`\n📊 Results:`);
+                    log(`   Summary: ${result.results.summary}`);
+                    log(`   Total Vulnerabilities: ${result.results.total_vulnerabilities}`);
+                    log(`   Duration: ${result.results.duration_seconds}s`);
+                    log(`   From Cache: ${result.results.from_cache}`);
+                    
+                    // Show not installed apps
+                    if (result.results.not_installed && result.results.not_installed.length > 0) {
+                        log(`\n⚠️  NOT INSTALLED (${result.results.not_installed.length}):`);
+                        result.results.not_installed.forEach(app => {
+                            log(`   ❌ ${app} - Not found on this system`);
+                        });
+                    }
+                    
+                    // Show demo apps
+                    if (result.results.demo_apps && result.results.demo_apps.length > 0) {
+                        log(`\n🎭 DEMO DATA (${result.results.demo_apps.length}):`);
+                        result.results.demo_apps.forEach(app => {
+                            log(`   📦 ${app} - Using simulated data (not detected)`);
+                        });
+                    }
+                    
+                    log(`\n📄 Reports:`);
+                    log(`   HTML: ${result.results.report_html_url}`);
+                    log(`   JSON: ${result.results.report_json_url}`);
+                    
+                    showResults(result);
+                } else {
+                    log('\n❌ Scan failed: ' + result.error);
+                }
+            } catch (error) {
+                showLoading(false);
+                log('\n❌ Error: ' + error.message);
+            }
+        }
+
+        // Scan Critical Apps
+        async function scanCritical() {
+            clearLog();
+            showLoading(true);
+            log('🔥 Starting Critical Applications Scan...');
+            log('   Apps: log4j, struts, drupal, wordpress, jenkins');
+
+            const payload = {
+                message_id: `critical-${Date.now()}`,
+                sender: 'test_frontend',
+                recipient: 'sva_agent',
+                type: 'task_assignment',
+                task: {
+                    action: 'perform_scan',
+                    target: 'local',
+                    applications: ['log4j', 'struts', 'drupal', 'wordpress', 'jenkins'],
+                    scan_type: 'full'
+                },
+                timestamp: new Date().toISOString()
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/execute`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                showLoading(false);
+
+                if (result.status === 'SUCCESS') {
+                    log('\n✅ Critical scan completed!');
+                    log(`\n📊 Found ${result.results.total_vulnerabilities} vulnerabilities`);
+                    showResults(result);
+                } else {
+                    log('\n❌ Scan failed: ' + result.error);
+                }
+            } catch (error) {
+                showLoading(false);
+                log('\n❌ Error: ' + error.message);
+            }
+        }
+
+        // Custom Scan
+        async function runCustomScan() {
+            const checkboxes = document.querySelectorAll('#appSelector input[type="checkbox"]:checked');
+            const selectedApps = Array.from(checkboxes).map(cb => cb.value);
+            
+            if (selectedApps.length === 0) {
+                alert('Please select at least one application to scan!');
+                return;
+            }
+
+            const scanType = document.getElementById('customScanType').value;
+
+            clearLog();
+            showLoading(true);
+            log(`🎯 Starting Custom Scan...`);
+            log(`   Selected Apps (${selectedApps.length}): ${selectedApps.join(', ')}`);
+            log(`   Scan Type: ${scanType}`);
+
+            const payload = {
+                message_id: `custom-${Date.now()}`,
+                sender: 'test_frontend',
+                recipient: 'sva_agent',
+                type: 'task_assignment',
+                task: {
+                    action: 'perform_scan',
+                    target: 'local',
+                    applications: selectedApps,
+                    scan_type: scanType
+                },
+                timestamp: new Date().toISOString()
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/execute`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                showLoading(false);
+
+                if (result.status === 'SUCCESS') {
+                    log('\n✅ Custom scan completed!');
+                    showResults(result);
+                } else {
+                    log('\n❌ Scan failed: ' + result.error);
+                }
+            } catch (error) {
+                showLoading(false);
+                log('\n❌ Error: ' + error.message);
+            }
+        }
+
+        // Get Cache Stats
+        async function getCacheStats() {
+            clearLog();
+            log('📊 Getting cache statistics...');
+
+            try {
+                const response = await fetch(`${API_URL}/cache/stats`);
+                const data = await response.json();
+                log('\n✅ Cache Statistics:', false);
+                log(data, true);
+            } catch (error) {
+                log('\n❌ Error: ' + error.message);
+            }
+        }
+
+        // Cleanup Cache (old entries only)
+        async function cleanupCache() {
+            if (!confirm('Remove cache entries older than 7 days?')) {
+                return;
+            }
+
+            clearLog();
+            log('🧹 Cleaning up old cache entries...');
+            log('Removing entries older than 7 days...');
+
+            try {
+                const response = await fetch(`${API_URL}/cache/cleanup`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                log('\n✅ Cleanup completed!');
+                log(data, true);
+                
+                // Show stats after cleanup
+                setTimeout(() => {
+                    log('\n📊 Checking remaining cache...');
+                    getCacheStats();
+                }, 500);
+            } catch (error) {
+                log('\n❌ Error: ' + error.message);
+            }
+        }
+
+        // Clear ALL Cache (for testing)
+        async function clearAllCache() {
+            if (!confirm('⚠️ WARNING: This will DELETE ALL cache entries and reports!\n\nAre you sure?')) {
+                return;
+            }
+
+            clearLog();
+            log('🗑️ CLEARING ALL CACHE...');
+            log('⚠️ Removing ALL cache entries and reports...');
+
+            try {
+                const response = await fetch(`${API_URL}/cache/clear`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                
+                if (data.status === 'All cache cleared') {
+                    log('\n✅ ALL CACHE CLEARED!');
+                    log(`   Cache entries: ${data.cache_entries_cleared}`);
+                    log(`   Reports removed: ${data.reports_removed}`);
+                    log('\n💡 Cache is now empty. Next scan will be fresh!');
+                } else if (data.status === 'Error') {
+                    log('\n❌ Error clearing cache: ' + data.error);
+                } else {
+                    log('\n✅ Cache cleared!');
+                    log(data, true);
+                }
+                
+                // Show stats after clearing
+                setTimeout(() => {
+                    log('\n📊 Checking cache status...');
+                    getCacheStats();
+                }, 500);
+            } catch (error) {
+                log('\n❌ Error: ' + error.message);
+            }
+        }
+
+        // View Reports
+        async function viewReports() {
+            clearLog();
+            log('📄 Opening reports directory...');
+            log('\nReports are available at:');
+            log(`${API_URL}/reports/`);
+            log('\nOpening in new tab...');
+            
+            window.open(`${API_URL}/reports/`, '_blank');
+        }
+
+        // Open Report
+        function openReport(type) {
+            if (!lastScanResult) {
+                alert('No scan results available. Run a scan first!');
+                return;
+            }
+
+            const url = type === 'html' ? lastScanResult.report_html_url : lastScanResult.report_json_url;
+            window.open(url, '_blank');
+        }
+
+        // App selection helpers
+        function selectAllApps() {
+            document.querySelectorAll('#appSelector input[type="checkbox"]').forEach(cb => cb.checked = true);
+        }
+
+        function deselectAllApps() {
+            document.querySelectorAll('#appSelector input[type="checkbox"]').forEach(cb => cb.checked = false);
+        }
+
+        function selectCriticalApps() {
+            deselectAllApps();
+            ['log4j', 'struts', 'openssl', 'drupal', 'wordpress'].forEach(app => {
+                const checkbox = document.getElementById(`app-${app}`);
+                if (checkbox) checkbox.checked = true;
+            });
+        }
+
+        function selectWebApps() {
+            deselectAllApps();
+            ['nginx', 'apache', 'mysql', 'php', 'wordpress'].forEach(app => {
+                const checkbox = document.getElementById(`app-${app}`);
+                if (checkbox) checkbox.checked = true;
+            });
+        }
+
+        // Initialize
+        window.onload = function() {
+            initAppSelector();
+            checkAgentStatus();
+        };
+    </script>
+</body>
+</html>
+
