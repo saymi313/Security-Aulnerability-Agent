@@ -1,0 +1,24 @@
+WBS Item,Test Type,Test ID,Test Case,Responsible,Entry Criteria,Exit Criteria,Acceptance Criteria
+3.1 Requirements,Integration,Q-REQ-01,Requirement traceability matrix validated,Obaid Ullah,Requirements documented,All reqs mapped to tests,100% coverage
+3.2 Architecture Design,Design Review,Q-ARCH-01,Architecture diagram approved,Syed Ali Hassan Gillani,Design complete,Stakeholder sign-off,No open design questions
+3.3.1 Scanner Module,Unit,Q-SCAN-01,Local system scan returns expected findings,Devs,Code ready,All unit tests pass,Coverage >= 80%
+3.3.1 Scanner Module,Unit,Q-SCAN-02,Scanner handles malformed inputs gracefully,Devs,Code ready,No crashes on bad input,Error handling correct
+3.3.2 Vulnerability Analysis,Unit,Q-VUL-01,NVD API lookup returns correct severity,Devs,API access working,Mock tests pass,Severity matches NVD
+3.3.2 Vulnerability Analysis,Integration,Q-VUL-02,Fallback when NVD unavailable,QA,NVD mock ready,Fallback data used,System resilient to API failure
+3.3.3 Reporting Module,Unit,Q-REP-01,JSON output schema validation,Devs,Code ready,Schema tests pass,Valid JSON per spec
+3.3.3 Reporting Module,Unit,Q-REP-02,HTML report generation,Devs,Code ready,Renders without errors,All fields present
+3.3.4 Configuration Module,Unit,Q-CONFIG-01,Config parsing and validation,Devs,Code ready,All paths tested,Invalid configs rejected
+3.4.1 Supervisor Integration,Integration,Q-INT-01,Agent registration with Supervisor,QA,Supervisor mock ready,Registration succeeds,Agent token obtained
+3.4.1 Supervisor Integration,Integration,Q-INT-02,Heartbeat flow and health status,QA,Agent registered,Heartbeat acknowledged,Health summary correct
+3.4.1 Supervisor Integration,Integration,Q-INT-03,Request job from Supervisor,QA,Agent registered,Job received,Job schema valid
+3.4.2 Functional Testing,Integration,Q-FUNC-01,Complete scan-to-results workflow,QA,All modules ready,Results posted,Supervisor ack received
+3.4.2 Functional Testing,System,Q-FUNC-02,End-to-end smoke test (register->heartbeat->scan->post),QA,Full agent built,All steps succeed,Results match expected output
+3.4.2 Security Testing,Security,Q-SEC-01,TLS/mTLS handshake validation,QA,Certs configured,Connection succeeds,mTLS enforced
+3.4.2 Security Testing,Security,Q-SEC-02,PII redaction before upload,QA,Redaction rules defined,Sensitive fields hashed,No cleartext PII uploaded
+3.4.2 Performance Testing,Performance,Q-PERF-01,Agent memory usage under 150 MB,QA,Test env ready,Stress test runs,Memory stays within limit
+3.4.2 Performance Testing,Performance,Q-PERF-02,Single scan completes in < 60 seconds,QA,Test data ready,Timing measured,Threshold met
+3.4.3 Validation,System,Q-VAL-01,False positive rate on validation dataset,QA,Test dataset ready,FP rate computed,FP rate < 10%
+3.5.1 Deployment,System,Q-DEP-01,Agent deploys to test VM without errors,Devs,Build artifact ready,Deployment succeeds,Agent starts successfully
+3.5.2 Demonstration,Acceptance,Q-DEMO-01,Live demo of agent scanning and reporting,All,Full system ready,Supervisor sees results,Stakeholder approval
+5.1 Final Docs,Documentation,Q-DOC-01,API documentation complete and accurate,Devs,Code finalized,Docs match implementation,No missing endpoints
+5.1 Final Docs,Documentation,Q-DOC-02,Deployment guide and runbooks,Obaid Ullah,Installation process clear,Guide tested on clean VM,Anyone can follow steps

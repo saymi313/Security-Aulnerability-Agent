@@ -1,0 +1,11 @@
+risk_id,description,likelihood,impact,score,mitigation,owner,trigger,status
+R1,Agent cannot register due to network/NAT restrictions,Medium,High,6,"Use outbound-only HTTPS, add retry/backoff, provide relay/proxy option",Obaid Ullah,3 missed heartbeats,Open
+R2,NVD API rate limits or downtime impede vulnerability lookups,High,Medium,6,"Cache CVE data, implement local fallback and backoff, apply exponential backoff",Syed Ali Hassan Gillani,HTTP 429 or 5xx errors,Open
+R3,False positives from detectors causing noise and mistrust,Medium,High,6,"Improve detection rules, add confidence scoring, allow operator feedback to retrain",Usairam Saeed,operator complaints/high FP rate,Open
+R4,Unauthorized fix actions lead to system instability,Low,Critical,3,"Require approval tokens, dry-run mode, rollback steps, and audit logs",Obaid Ullah,fix applied without approval,Open
+R5,Host environment variability (permissions, OS differences) breaking scans,High,Medium,6,"Design modular scanners with environment probes and graceful degradation",Syed Ali Hassan Gillani,scan exceptions/errors,Open
+R6,Data privacy / PII exposure in findings,Medium,Critical,6,"Redact/hash sensitive fields locally, provide opt-out, and enforce retention policies",Obaid Ullah,PII found in uploads,Open
+R7,Insufficient test coverage causes regressions,Medium,High,6,"Enforce CI gates, required unit/integration coverage thresholds, code reviews",Usairam Saeed,CI test failures,Open
+R8,Resource constraints (team availability) delay milestones,Medium,Medium,4,"Reprioritize scope, add buffer, or bring extra resources/consulting",Obaid Ullah,missed milestone,Open
+R9,Agent performance or memory leaks on host systems,Medium,High,6,"Limit resource usage, add monitoring/telemetry, and run stress tests",Syed Ali Hassan Gillani,high memory/cpu usage alerts,Open
+R10,Dependency or license change in third-party libraries,Low,Medium,2,"Pin versions, monitor dependency updates, and have replacement plan",Usairam Saeed,breaking changes on build,Open

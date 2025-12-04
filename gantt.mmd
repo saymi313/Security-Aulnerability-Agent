@@ -1,0 +1,42 @@
+%%{init: {'theme':'default'}}%%
+gantt
+  dateFormat  D-MMM-YY
+  title Security Vulnerability Agent — Baseline Gantt (12-week)
+  excludes weekdays 24-Dec-25
+
+  section Initiating
+  Identify stakeholders        :a1, 01-Sep-25, 1d
+  Develop project charter      :a2, 02-Sep-25, 2d
+  Kick-off meeting             :a3, 04-Sep-25, 1d
+
+  section Planning
+  Team planning meetings       :b1, 05-Sep-25, 4d
+  Scope statement              :b2, 09-Sep-25, 3d
+  Create WBS                   :b3, 12-Sep-25, 4d
+  Schedule & cost baseline     :b4, 16-Sep-25, 6d
+  Risk assessment              :b5, 24-Sep-25, 2d
+
+  section Executing
+  Requirements gathering       :c1, 26-Sep-25, 4d
+  Define vulnerability sources :c1a, 30-Sep-25, 2d
+  Architecture design          :c2, 02-Oct-25, 5d
+  Core modules definition      :c2a, 02-Oct-25, 5d
+  Develop modules              :c3, 09-Oct-25, 28d
+  Integrate & test components  :c4, 06-Nov-25, 15d
+  Deploy & demonstrate         :c5, 27-Nov-25, 6d
+
+  section Monitoring & Control
+  Weekly progress meetings     :d1, 05-Sep-25, 102d
+  Code reviews                 :d2, 09-Oct-25, 57d
+  Track schedule               :d3, 24-Sep-25, 83d
+
+  section Closing
+  Final report & docs          :e1, 05-Dec-25, 3d
+  Presentation                 :e2, 10-Dec-25, 2d
+  Lessons learned              :e3, 12-Dec-25, 2d
+
+  %% Milestones
+  Architecture signoff         :milestone, m1, 08-Oct-25, 0d
+  MVP release                  :milestone, m2, 05-Nov-25, 0d
+  Supervisor integration done  :milestone, m3, 11-Nov-25, 0d
+  Production rollout           :milestone, m4, 04-Dec-25, 0d
