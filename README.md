@@ -1,230 +1,388 @@
-# 🛡️ Security Vulnerability Agent (SVA)
+# Intelligent Security Vulnerability Assessment Agent
 
-**A production-ready, cloud-deployable worker agent for automated security vulnerability scanning**
+An autonomous, task-oriented cybersecurity worker agent that coordinates software discovery, vulnerability intelligence retrieval, risk classification, and security report generation.
 
-[![Status](https://img.shields.io/badge/status-production%20ready-brightgreen)]()
-[![Python](https://img.shields.io/badge/python-3.8%2B-blue)]()
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.104%2B-009688)]()
-[![License](https://img.shields.io/badge/license-MIT-blue)]()
+Rather than functioning as a collection of standalone scanning scripts, the system operates as a service-oriented agent within a multi-agent architecture. It receives structured objectives from a supervisor, interprets the requested assessment parameters, invokes the relevant discovery and vulnerability-assessment components, manages reusable scan context, and returns a structured completion report. Its workflow combines host-level software inventory, external vulnerability intelligence from the National Vulnerability Database (NVD), CVSS-based severity classification, and automated reporting.
 
-## 🌐 **Live Deployment**
+The agent is implemented in Python and exposed through a FastAPI service, with a browser-based interface for direct interaction and a deployment configuration for cloud hosting.
 
-**Production URL:** https://security-vulnerability-agent.onrender.com
+**Live deployment:** https://security-vulnerability-agent.onrender.com
 
-**Quick Links:**
-- 🏠 **Home:** https://security-vulnerability-agent.onrender.com/
-- 💚 **Health Check:** https://security-vulnerability-agent.onrender.com/health
-- 🎮 **Frontend:** https://security-vulnerability-agent.onrender.com/frontend
-- 📊 **Execute API:** https://security-vulnerability-agent.onrender.com/execute
-
-**Status:** 🟢 Live and operational
+| Resource | Link |
+|---|---|
+| Service information | https://security-vulnerability-agent.onrender.com/ |
+| Health check | https://security-vulnerability-agent.onrender.com/health |
+| Web interface | https://security-vulnerability-agent.onrender.com/frontend |
+| API documentation | https://security-vulnerability-agent.onrender.com/docs |
+| Scan execution endpoint | https://security-vulnerability-agent.onrender.com/execute |
 
 ---
 
-## 📋 Table of Contents
+## Overview
 
-- [Project Information](#-project-information)
-- [Quick Start](#-quick-start-5-minutes)
-- [Features](#-features)
-- [Installation](#-installation)
-- [Usage](#-usage)
-- [API Reference](#-api-reference)
-- [Frontend Interface](#-frontend-interface)
-- [Testing](#-testing)
-- [Deployment](#-deployment)
-- [Architecture](#-architecture)
-- [Troubleshooting](#-troubleshooting)
-- [Contributing](#-contributing)
+Keeping software environments secure requires identifying installed components, checking them against known vulnerability disclosures, and communicating the resulting risks in a form that can support remediation.
+
+The Security Vulnerability Assessment Agent (SVA) is designed to carry out this workflow as a dedicated cybersecurity agent. Given an assessment task, it processes the requested scan scope, coordinates local software discovery with vulnerability lookup, organizes findings using Common Vulnerability Scoring System (CVSS) severity levels, and produces machine-readable and human-readable reports.
+
+SVA functions as a **worker agent** in a multi-agent system. A supervisor assigns a task through a structured message, the agent executes its assessment workflow through specialized components, and it sends a completion report linked to the original request. This agent-based design separates the responsibility for vulnerability assessment from task orchestration and makes the capability reusable by other services.
+
+### Core capabilities
+
+- Cross-platform discovery of installed software.
+- Retrieval of publicly available vulnerability information through the NVD API.
+- CVSS-based severity classification.
+- JSON and HTML report generation.
+- Local caching of scan results to reduce repeated requests.
+- REST API integration with a supervisor agent.
+- Web interface for running scans and reviewing results.
+- Cloud deployment support.
+
+## Technical Objectives
+
+The agent is designed around a goal-directed assessment workflow. Its core responsibilities include:
+
+1. **Software inventory:** Identify software and packages present on a host instead of assuming that requested applications are installed.
+2. **Vulnerability intelligence:** Retrieve relevant vulnerability information from a public vulnerability database.
+3. **Risk visibility:** Organize findings by severity to make potentially important issues easier to review.
+4. **Result traceability:** Generate structured reports that can be retained, inspected, and consumed by other services.
+5. **Operational efficiency:** Cache previous results and expose endpoints for monitoring and integration.
+6. **Modular integration:** Separate scanning, system discovery, caching, reporting, and API responsibilities.
 
 ---
 
-## 🎓 Project Information
+## Features
 
-- **Course**: Software Project Management (Fall 2025)
-- **Instructor**: Dr. Bilal
-- **Project Type**: Multi-Agent System - Worker Agent
-- **Agent Name**: `sva_agent`
-- **Purpose**: Automated vulnerability scanning and reporting
+### 1. Cross-platform software discovery
+
+The system includes platform-specific discovery mechanisms to identify software installed on the host.
+
+| Platform | Discovery mechanisms |
+|---|---|
+| Windows | Registry, WMI, and Program Files directories |
+| Linux | dpkg and rpm package managers |
+| macOS | Homebrew |
+| Python environments | pip package inventory |
+
+The scanner uses detected software information to guide the assessment. Requested applications that are not detected are distinguished from applications that are actually present.
+
+**Important:** Software discovery and vulnerability matching are separate steps. The accuracy of the final findings depends on the quality of the detected product names and versions, as well as the vulnerability data returned by the NVD.
+
+### 2. NVD vulnerability intelligence
+
+The scanner integrates with the National Vulnerability Database API to retrieve publicly disclosed CVE information.
+
+The retrieved information is used to:
+
+- Identify vulnerability records relevant to scanned software.
+- Present CVE identifiers and descriptions.
+- Display available CVSS scores and severity classifications.
+- Include remediation guidance in generated reports where available.
+
+NVD data availability, API limits, and the quality of product/version matching can affect scan completeness. Results should therefore be treated as an assessment aid and validated before remediation decisions.
+
+### 3. CVSS-based severity classification
+
+Findings are organized into four severity categories:
+
+- Critical
+- High
+- Medium
+- Low
+
+This classification provides a consistent way to review reported vulnerabilities and understand their relative severity.
+
+### 4. Scan-result caching
+
+The Long-Term Memory (LTM) component stores scan results to avoid repeating identical work unnecessarily.
+
+Configured behaviour includes:
+
+- A 24-hour validity period for cached scan results.
+- Reuse of cached results for matching scans.
+- Automatic cleanup of entries older than seven days.
+- Manual cleanup of expired entries.
+- An option to clear the complete cache.
+- Cache statistics exposed through the API and web interface.
+
+The cache is intended to improve responsiveness and reduce repeated external API requests. A cached result is not a substitute for a fresh assessment when software versions or vulnerability disclosures may have changed.
+
+### 5. Structured security reporting
+
+Each assessment can produce two report formats:
+
+**JSON reports**
+- Suitable for programmatic processing and integration.
+- Include scan metadata, vulnerability totals, severity counts, and individual findings.
+- Can be consumed by other agents or services.
+
+**HTML reports**
+- Designed for human review.
+- Present vulnerability findings in a structured layout.
+- Use severity-based visual classification.
+- Distinguish simulated data from detected software where applicable.
+- Include remediation information when available.
+
+### 6. Supervisor-agent integration
+
+SVA communicates through a structured JSON message format.
+
+The integration supports:
+
+- Task assignment from a supervisor.
+- Sender and recipient identification.
+- Message ID tracking.
+- Association of completion reports with their original requests.
+- Explicit success or failure status.
+- Structured scan results.
+
+This design makes the scanner suitable for integration into a broader multi-agent security assessment workflow.
+
+### 7. Web-based control interface
+
+The included frontend provides an interface for interacting with the agent without manually constructing API requests.
+
+Available functions include:
+
+- Quick, full, and custom scan operations.
+- Application selection for custom scans.
+- Scan progress and console output.
+- Health checks.
+- Cache statistics and cache management.
+- Report listing and access.
+- Visibility into detected, unavailable, and simulated application data.
 
 ---
 
-## 🚀 Quick Start (5 Minutes)
+## Architecture
+
+The agent uses a modular architecture in which the API layer manages task communication and delegates work to specialized components. These components collectively implement the agent's assessment workflow, rather than operating as unrelated command-line scripts.
+
+```text
+                         Supervisor Agent
+                                |
+                                | Task assignment (JSON)
+                                v
+                    +-------------------------+
+                    | Security Vulnerability  |
+                    | Assessment Agent (SVA)  |
+                    +-------------------------+
+                                |
+                                v
+                    +-------------------------+
+                    |       FastAPI API       |
+                    | Request validation and  |
+                    | response coordination   |
+                    +-------------------------+
+                                |
+                +---------------+----------------+
+                |               |                |
+                v               v                v
+        System Scanner     Vulnerability     LTM Manager
+        Software inventory   Scanner         Result caching
+                |               |
+                |               v
+                |         NVD API
+                |               |
+                +---------------+
+                                |
+                                v
+                       Report Generator
+                         /           \
+                        v             v
+                   JSON Report   HTML Report
+                        \             /
+                         \           /
+                          v         v
+                       Completion Report
+                                |
+                                v
+                         Supervisor Agent
+```
+
+### Module responsibilities
+
+| Module | Responsibility |
+|---|---|
+| `main.py` | FastAPI application, API endpoints, request handling, and response formatting |
+| `system_scanner.py` | Platform-specific discovery of installed software |
+| `scanner.py` | Vulnerability assessment and NVD API integration |
+| `ltm_manager.py` | Cache management, cache keys, expiry, and statistics |
+| `report_generator.py` | Generation of JSON and HTML assessment reports |
+| `frontend.html` | Browser-based control interface |
+| `templates/report.html` | HTML report template |
+
+### Technology stack
+
+| Technology | Role |
+|---|---|
+| Python 3.8+ | Core implementation |
+| FastAPI | REST API and request handling |
+| Uvicorn | ASGI application server |
+| Requests | Communication with the NVD API |
+| Jinja2 | HTML report templating |
+| APScheduler | Task scheduling dependency |
+| python-multipart | Multipart and file-upload support |
+
+---
+
+## Repository Structure
+
+```text
+sva-agent/
+├── main.py
+├── scanner.py
+├── system_scanner.py
+├── report_generator.py
+├── ltm_manager.py
+├── requirements.txt
+├── render.yaml
+├── frontend.html
+├── test_agent.py
+├── test_detection.py
+├── test_real_scan.py
+├── OPEN_FRONTEND.bat
+├── templates/
+│   └── report.html
+├── reports/
+│   └── .gitkeep
+└── ltm/
+    └── cache.json
+```
+
+Generated reports and cache data are stored separately from the main application modules.
+
+---
+
+## Getting Started
 
 ### Prerequisites
-- Python 3.8 or higher
-- pip (Python package manager)
-- Internet connection
 
-### Installation & Run
+- Python 3.8 or later.
+- pip.
+- Internet connectivity for NVD API requests.
+- Access to the relevant package managers or system information sources for platform-specific software discovery.
 
-**Windows:**
+### Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/YOUR_USERNAME/YOUR_REPOSITORY.git
+cd sva-agent
+```
+
+Create and activate a virtual environment.
+
+**Windows**
+
 ```powershell
-cd sva-agent
 python -m venv venv
 .\venv\Scripts\activate
-pip install -r requirements.txt
-python main.py
 ```
 
-**Linux/macOS:**
+**Linux/macOS**
+
 ```bash
-cd sva-agent
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-python main.py
-```
-
-**Access:**
-- Agent: `http://localhost:8000`
-- Frontend: `http://localhost:8000/frontend`
-- Health Check: `http://localhost:8000/health`
-
----
-
-## ✨ Features
-
-### 🔍 **Intelligent Vulnerability Scanning**
-- ✅ **Real System Detection** - Scans your actual installed software
-  - Windows: Registry, WMI, Program Files
-  - Linux: dpkg, rpm package managers
-  - macOS: Homebrew packages
-  - Python: pip packages
-- ✅ **NVD API Integration** - Queries National Vulnerability Database
-- ✅ **CVSS Severity Classification** - Critical/High/Medium/Low
-- ✅ **Verified Detection** - Only scans confirmed installed software (no false positives!)
-
-### 🧠 **Long-Term Memory (LTM)**
-- ✅ Caches scan results for 24 hours
-- ✅ Instant response for identical scans
-- ✅ Auto-cleanup of entries older than 7 days
-- ✅ Two cleanup modes: "Old entries" and "Clear all"
-
-### 📊 **Professional Reporting**
-- ✅ **JSON Reports** - Machine-readable format
-- ✅ **HTML Reports** - Beautiful, color-coded visual reports
-- ✅ Severity-based color coding
-- ✅ Downloadable via public URLs
-- ✅ Detailed CVE information with remediation suggestions
-
-### 🖥️ **Web Frontend**
-- ✅ User-friendly control panel
-- ✅ Quick Scan, Full Scan, Custom Scan buttons
-- ✅ Real-time console output
-- ✅ Cache management (stats, cleanup, clear all)
-- ✅ Report viewing and download
-- ✅ Shows installed vs demo data clearly
-
-### 🤝 **Supervisor Integration**
-- ✅ Exact handshake protocol compliance
-- ✅ Structured JSON communication
-- ✅ Message ID tracking
-- ✅ Status reporting (SUCCESS/FAILED)
-
-### ☁️ **Cloud Deployment**
-- ✅ Render.com ready (free tier)
-- ✅ Environment variable support
-- ✅ Static file serving
-- ✅ CORS enabled
-
----
-
-## 📦 Installation
-
-### Step 1: Clone Repository
-```bash
-cd sva-agent
-```
-
-### Step 2: Create Virtual Environment
-```bash
-# Windows
-python -m venv venv
-.\venv\Scripts\activate
-
-# Linux/macOS
 python3 -m venv venv
 source venv/bin/activate
 ```
 
-### Step 3: Install Dependencies
+Install dependencies:
+
 ```bash
 pip install -r requirements.txt
 ```
 
-**Dependencies:**
-- `fastapi` - Web framework
-- `uvicorn` - ASGI server
-- `requests` - HTTP client for NVD API
-- `jinja2` - HTML templating
-- `apscheduler` - Task scheduling
-- `python-multipart` - File uploads
-
----
-
-## 🎯 Usage
-
-### Starting the Agent
+### Run the application
 
 ```bash
 python main.py
 ```
 
-**Console Output:**
-```
-============================================================
-  Security Vulnerability Agent (SVA) Starting...
-============================================================
-Base URL: http://localhost:8000
-Reports Directory: reports/
-LTM Cache: ltm/cache.json
-============================================================
+The service is available locally at:
 
-[Agent] Agent is ready to receive tasks from Supervisor
-   Endpoints:
-   - GET  /health
-   - POST /execute
-   - GET  /reports/list
-   - GET  /cache/stats
-   - POST /cache/cleanup
-   - POST /cache/clear
-   - GET  /frontend
-```
+| Resource | URL |
+|---|---|
+| Agent | http://localhost:8000 |
+| Web interface | http://localhost:8000/frontend |
+| Health check | http://localhost:8000/health |
+| Interactive API documentation | http://localhost:8000/docs |
 
-### Using the Frontend (Recommended for Testing)
+---
 
-1. **Open Frontend:**
-   ```
-   http://localhost:8000/frontend
-   ```
+## Using the Application
 
-2. **Run Quick Scan:**
-   - Click "⚡ Quick Scan" button
-   - Wait for results
-   - View reports
+### Web interface
 
-3. **Run Custom Scan:**
-   - Check boxes for specific apps
-   - Click "▶️ Run Custom Scan"
-   - See detailed results
+Open:
 
-4. **Manage Cache:**
-   - Click "📊 Cache Statistics" to view cache
-   - Click "🧹 Clean Up Old Cache" to remove entries > 7 days
-   - Click "🗑️ Clear ALL Cache" to reset everything
-
-5. **View Reports:**
-   - Click "📄 View Reports"
-   - Click report links to open
-
-### Using the API (For Supervisor Integration)
-
-**Health Check:**
-```bash
-curl http://localhost:8000/health
+```text
+http://localhost:8000/frontend
 ```
 
-**Execute Scan:**
+The interface supports the following workflow:
+
+1. Run a quick scan to test the assessment workflow.
+2. Run a full scan to discover and assess installed software.
+3. Select applications for a custom scan.
+4. Review scan output and severity summaries.
+5. Inspect generated JSON and HTML reports.
+6. Review cache statistics or clear cached results when required.
+
+The interface distinguishes detected software from simulated or unavailable application data. This distinction is important when interpreting assessment results.
+
+### REST API
+
+The API exposes endpoints for service monitoring, scan execution, report access, and cache management.
+
+| Endpoint | Method | Purpose |
+|---|---|---|
+| `/` | GET | Agent information |
+| `/health` | GET | Service health check |
+| `/execute` | POST | Submit a vulnerability assessment task |
+| `/frontend` | GET | Web control interface |
+| `/reports/list` | GET | List generated reports |
+| `/reports/{file}` | GET | Retrieve a report |
+| `/cache/stats` | GET | Retrieve cache statistics |
+| `/cache/cleanup` | POST | Remove expired cache entries |
+| `/cache/clear` | POST | Clear the cache |
+
+### Example task request
+
+The `/execute` endpoint accepts a structured task-assignment message.
+
+```json
+{
+  "message_id": "scan-001",
+  "sender": "supervisor",
+  "recipient": "sva_agent",
+  "type": "task_assignment",
+  "task": {
+    "action": "perform_scan",
+    "target": "local",
+    "scan_type": "full",
+    "applications": ["python", "git", "chrome"]
+  },
+  "timestamp": "2025-11-28T12:00:00Z"
+}
+```
+
+### Task parameters
+
+| Parameter | Description |
+|---|---|
+| `message_id` | Identifier for the incoming task |
+| `sender` | Originating agent, normally the supervisor |
+| `recipient` | Target agent, `sva_agent` |
+| `type` | Message type, `task_assignment` |
+| `action` | Requested operation, `perform_scan` |
+| `target` | Assessment target, currently `local` |
+| `scan_type` | Scan mode, `quick` or `full` |
+| `applications` | List of applications to assess, or an empty list for automatic discovery |
+| `timestamp` | ISO 8601 timestamp |
+
+### Example API request
+
 ```bash
 curl -X POST http://localhost:8000/execute \
   -H "Content-Type: application/json" \
@@ -237,736 +395,209 @@ curl -X POST http://localhost:8000/execute \
       "action": "perform_scan",
       "target": "local",
       "scan_type": "full",
-      "applications": ["python", "git", "chrome"]
+      "applications": []
     },
     "timestamp": "2025-11-28T12:00:00Z"
   }'
 ```
 
-**Python Example:**
-```python
-import requests
+### Response structure
 
-response = requests.post(
-    "http://localhost:8000/execute",
-    json={
-        "message_id": "scan-002",
-        "sender": "supervisor",
-        "recipient": "sva_agent",
-        "type": "task_assignment",
-        "task": {
-            "action": "perform_scan",
-            "target": "local",
-            "scan_type": "quick"
-        },
-        "timestamp": "2025-11-28T12:00:00Z"
-    }
-)
-
-print(response.json())
-```
-
----
-
-## 📡 API Reference
-
-### Endpoints
-
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/` | GET | Agent information |
-| `/health` | GET | Health check (supervisor) |
-| `/execute` | POST | Run vulnerability scan |
-| `/frontend` | GET | Web control panel |
-| `/reports/list` | GET | List all reports |
-| `/reports/{file}` | GET | Download specific report |
-| `/cache/stats` | GET | Cache statistics |
-| `/cache/cleanup` | POST | Clean old cache (>7 days) |
-| `/cache/clear` | POST | Clear ALL cache |
-
-### Request Format (POST /execute)
+The agent returns a completion report associated with the original task.
 
 ```json
 {
-  "message_id": "string (uuid)",
-  "sender": "string (supervisor)",
-  "recipient": "string (sva_agent)",
-  "type": "string (task_assignment)",
-  "task": {
-    "action": "string (perform_scan)",
-    "target": "string (local|network|IP)",
-    "applications": ["array", "of", "strings"] || [],
-    "scan_type": "string (quick|full)"
-  },
-  "timestamp": "string (ISO-8601)"
-}
-```
-
-**Task Parameters:**
-- `action`: Always `"perform_scan"`
-- `target`: `"local"` (other values for future network scanning)
-- `applications`: List of specific apps to scan, or `[]` for auto-detect
-- `scan_type`: 
-  - `"quick"` - Fast scan (demo apps)
-  - `"full"` - Comprehensive scan (auto-detect all installed software)
-
-### Response Format
-
-```json
-{
-  "message_id": "string (new uuid)",
-  "sender": "string (sva_agent)",
-  "recipient": "string (supervisor)",
-  "type": "string (completion_report)",
-  "related_message_id": "string (original message_id)",
-  "status": "string (SUCCESS|FAILED)",
+  "message_id": "response-001",
+  "sender": "sva_agent",
+  "recipient": "supervisor",
+  "type": "completion_report",
+  "related_message_id": "scan-001",
+  "status": "SUCCESS",
   "results": {
-    "summary": "string (e.g., '10 vulnerabilities found')",
-    "total_vulnerabilities": "number",
-    "critical": "number",
-    "high": "number",
-    "medium": "number",
-    "low": "number",
-    "report_json_url": "string (URL)",
-    "report_html_url": "string (URL)",
-    "from_cache": "boolean",
-    "duration_seconds": "number",
-    "applications_scanned": ["array", "of", "strings"],
-    "not_installed": ["apps", "not", "found"],
-    "demo_apps": ["apps", "using", "demo", "data"]
+    "summary": "Assessment completed",
+    "total_vulnerabilities": 0,
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "report_json_url": "REPORT_JSON_URL",
+    "report_html_url": "REPORT_HTML_URL",
+    "from_cache": false,
+    "duration_seconds": 0,
+    "applications_scanned": [],
+    "not_installed": [],
+    "demo_apps": []
   },
-  "timestamp": "string (ISO-8601)"
+  "timestamp": "2025-11-28T12:00:00Z"
 }
 ```
 
-**Result Fields:**
-- `not_installed`: Apps requested but not found on system
-- `demo_apps`: Apps using simulated vulnerability data (not detected on system)
-- `applications_scanned`: Apps actually scanned
-- `from_cache`: `true` if results from cache (instant), `false` if fresh scan
+The values above illustrate the response structure, not the result of a particular scan.
 
 ---
 
-## 🖥️ Frontend Interface
+## Testing
 
-### Opening the Frontend
+The repository includes separate test scripts for API functionality, software discovery, and real system scanning.
 
-**Method 1: Web Browser**
-```
-http://localhost:8000/frontend
-```
+### Agent test suite
 
-**Method 2: Batch File (Windows)**
-```bash
-OPEN_FRONTEND.bat
-```
-
-### Features
-
-#### **1. Quick Actions**
-- **⚡ Quick Scan** - Fast scan with demo apps
-- **🔍 Full Scan** - Complete system scan (30-60 seconds)
-- **🎯 Critical Apps Only** - Scan critical software
-
-#### **2. Custom Scan**
-- Select specific applications
-- Checkboxes for: python, nodejs, php, ruby, git, docker, nginx, apache, mysql, postgresql, chrome, firefox, log4j, struts, wordpress, drupal
-
-#### **3. System Actions**
-- **💚 Health Check** - Test agent status
-- **📊 Cache Statistics** - View cache info
-- **🧹 Clean Up Old Cache** - Remove entries > 7 days
-- **🗑️ Clear ALL Cache** - Reset cache completely
-- **📄 View Reports** - List all reports
-
-#### **4. Real-Time Console**
-- Shows scan progress
-- Displays results
-- Shows warnings for demo data
-- Lists not installed apps
-
-#### **5. Results Display**
-- Severity counts (Critical, High, Medium, Low)
-- Total vulnerabilities
-- Scan duration
-- Cache status
-- Links to JSON and HTML reports
-- NOT INSTALLED apps list
-- DEMO DATA apps list
-
----
-
-## 🧪 Testing
-
-### Automated Test Suite
-
-**Run all tests:**
 ```bash
 python test_agent.py
 ```
 
-**Tests include:**
-- ✅ Health check
-- ✅ Quick scan
-- ✅ Full scan
-- ✅ Cache hit/miss
-- ✅ Report generation
-- ✅ List reports
-- ✅ Cache statistics
-- ✅ Error handling
+The documented test coverage includes:
 
-### Detection Test
+- Health-check endpoint.
+- Quick and full scan workflows.
+- Cache hit and cache miss behaviour.
+- Report generation.
+- Report listing.
+- Cache statistics.
+- Error handling.
 
-**Test software detection:**
+### Software discovery tests
+
 ```bash
 python test_detection.py
 ```
 
-**Options:**
-1. Auto-Detection Test - Scans your system
-2. Specific Apps Test - Tests with common apps
-3. Both tests
+The detection tests cover automatic discovery and selected-application scenarios, including the distinction between installed software and simulated data.
 
-**What it verifies:**
-- ✅ Only scans installed software
-- ✅ Marks demo data clearly
-- ✅ Lists not installed apps
-- ✅ No false positives
+### Real system scan tests
 
-### Real System Scan Test
-
-**Test real system scanning:**
 ```bash
 python test_real_scan.py
 ```
 
-**Verifies:**
-- ✅ Windows Registry scan
-- ✅ WMI detection
-- ✅ Program Files scan
-- ✅ Package manager detection
-- ✅ Python packages
+The documented checks include:
 
-### Manual Testing
+- Windows Registry discovery.
+- WMI-based detection.
+- Program Files discovery.
+- Package-manager discovery.
+- Python package inventory.
 
-**1. Health Check:**
-```bash
-curl http://localhost:8000/health
-```
-
-**2. Quick Scan:**
-```bash
-curl -X POST http://localhost:8000/execute \
-  -H "Content-Type: application/json" \
-  -d '{
-    "message_id": "test-123",
-    "sender": "test",
-    "recipient": "sva_agent",
-    "type": "task_assignment",
-    "task": {
-      "action": "perform_scan",
-      "target": "local",
-      "scan_type": "quick"
-    },
-    "timestamp": "2025-11-28T12:00:00Z"
-  }'
-```
-
-**3. Cache Stats:**
-```bash
-curl http://localhost:8000/cache/stats
-```
-
-**4. View Reports:**
-```bash
-curl http://localhost:8000/reports/list
-```
+Run the tests in an environment appropriate to the platform-specific checks. The presence of test scripts does not, by itself, establish that every test passes on every operating system.
 
 ---
 
-## ☁️ Deployment
+## Deployment
 
-### Deploy to Render.com (Free Tier)
+The project includes a Render deployment configuration (`render.yaml`) and can be deployed as a Python web service.
 
-#### Step 1: Prepare Repository
+### Deployment configuration
 
-```bash
-git init
-git add .
-git commit -m "Initial commit: Security Vulnerability Agent"
-```
+Typical service settings:
 
-#### Step 2: Create GitHub Repository
+| Setting | Value |
+|---|---|
+| Runtime | Python |
+| Build command | `pip install -r requirements.txt` |
+| Start command | `uvicorn main:app --host 0.0.0.0 --port $PORT` |
+| Port | Supplied through the `PORT` environment variable |
+| Base URL | Public service URL |
 
-1. Go to [GitHub](https://github.com/new)
-2. Create new repository
-3. Push your code:
+### Deployment workflow
 
-```bash
-git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPO.git
-git branch -M main
-git push -u origin main
-```
+1. Push the project to a GitHub repository.
+2. Create a web service on Render.
+3. Connect the GitHub repository.
+4. Configure the build and start commands if they are not detected automatically.
+5. Deploy the service.
+6. Verify the deployment using the `/health` endpoint.
 
-#### Step 3: Deploy to Render
+Set the `BASE_URL` environment variable to the deployed service URL when required by the application configuration.
 
-1. **Create Account**: [render.com](https://render.com)
-2. **Connect GitHub**: Link your repository
-3. **Create Web Service**:
-   - Click "New +"
-   - Select "Web Service"
-   - Choose your repository
-   - Render auto-detects `render.yaml`
-4. **Configure** (optional):
-   - Name: `sva-agent`
-   - Environment: `Python 3`
-   - Build Command: `pip install -r requirements.txt`
-   - Start Command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
-5. **Deploy**: Click "Create Web Service"
-
-#### Step 4: Get Your URL
-
-```
-https://your-app-name.onrender.com
-```
-
-#### Step 5: Test Deployment
-
-```bash
-curl https://your-app-name.onrender.com/health
-```
-
-### Environment Variables
-
-Set in Render dashboard:
-
-- `PORT`: (Auto-set by Render)
-- `BASE_URL`: `https://your-app-name.onrender.com`
-
-### Share with Supervisor
-
-```
-Agent Name: sva_agent
-Health Check: https://your-app-name.onrender.com/health
-Execute Endpoint: https://your-app-name.onrender.com/execute
-Capabilities: vulnerability_scan, security_audit
-```
+**Deployment considerations:** The included deployment setup demonstrates cloud hosting, but a production security service would also require appropriate authentication, authorization, rate limiting, secret management, persistent storage, monitoring, and deployment hardening. These controls should not be assumed to exist unless implemented and verified.
 
 ---
 
-## 🏗️ Architecture
+## Design Considerations and Limitations
 
-### Project Structure
+A vulnerability assessment tool is only as reliable as its inventory, matching logic, and vulnerability data. The following considerations are relevant when interpreting SVA results.
 
-```
-sva-agent/
-├── main.py                    # FastAPI app (483 lines)
-├── scanner.py                 # Vulnerability scanner (730 lines)
-├── report_generator.py        # Report generation (270 lines)
-├── ltm_manager.py             # Long-term memory (189 lines)
-├── system_scanner.py          # Real system detection (NEW!)
-├── requirements.txt           # Dependencies
-├── render.yaml                # Deployment config
-├── frontend.html              # Web control panel (919 lines)
-├── test_agent.py              # Test suite
-├── test_detection.py          # Detection tests
-├── test_real_scan.py          # System scan tests
-├── OPEN_FRONTEND.bat          # Windows shortcut
-├── templates/
-│   └── report.html            # HTML template (504 lines)
-├── reports/                   # Generated reports
-│   └── .gitkeep
-└── ltm/
-    └── cache.json             # Cache storage
-```
+### Software identification and version matching
 
-### Technology Stack
+Installed software discovery can vary across operating systems and installation methods. Product naming and version normalization are important for matching local inventory against vulnerability records.
 
-| Component | Technology | Purpose |
-|-----------|-----------|---------|
-| Framework | FastAPI | High-performance async API |
-| Server | Uvicorn | Production ASGI server |
-| Templating | Jinja2 | HTML report generation |
-| HTTP Client | Requests | NVD API calls |
-| Scheduling | APScheduler | Future features |
-| Language | Python 3.8+ | Core implementation |
+### Vulnerability data coverage
 
-### Key Components
+The NVD provides public vulnerability information, but API availability, rate limits, record updates, and the completeness of product metadata can affect results. An empty result does not necessarily prove that software is free from vulnerabilities.
 
-#### **1. Scanner (`scanner.py`)**
-- Software detection (real system scan)
-- NVD API integration
-- Vulnerability classification
-- Demo data fallback
+### Simulated data
 
-#### **2. System Scanner (`system_scanner.py`)**
-- Windows: Registry, WMI, Program Files
-- Linux: dpkg, rpm
-- macOS: Homebrew
-- Python: pip packages
+The project supports clearly labelled simulated or demonstration data for selected workflows. Such data is useful for demonstrating reporting and integration behaviour, but must not be interpreted as a confirmed vulnerability in an installed application.
 
-#### **3. LTM Manager (`ltm_manager.py`)**
-- Cache key generation (MD5)
-- 24-hour validity
-- 7-day auto-cleanup
-- Statistics tracking
+### Cache freshness
 
-#### **4. Report Generator (`report_generator.py`)**
-- JSON format (machine-readable)
-- HTML format (human-readable)
-- Severity color coding
-- File management
+Cached results improve response time but may not reflect newly published CVEs or changes to the local software inventory. The configured cache lifetime should be considered when interpreting scan results.
 
-#### **5. Main API (`main.py`)**
-- FastAPI endpoints
-- Request validation
-- Response formatting
-- Static file serving
-- Frontend serving
+### Assessment scope
+
+The documented implementation focuses on local software inventory and vulnerability assessment. Network scanning and broader infrastructure assessment are not presented as implemented capabilities.
+
+These limitations provide useful directions for further development, particularly improved product/version matching, richer asset inventory, authenticated service communication, and more comprehensive validation of assessment results.
 
 ---
 
-## 🐛 Troubleshooting
+## Security and Responsible Use
 
-### Common Issues
+SVA is intended for authorized software inventory and vulnerability assessment.
 
-#### **1. Port Already in Use**
-
-**Problem:** `Address already in use: 8000`
-
-**Solution:**
-```bash
-# Windows
-$env:PORT=8001
-python main.py
-
-# Linux/macOS
-PORT=8001 python main.py
-```
-
-#### **2. Module Not Found**
-
-**Problem:** `ModuleNotFoundError: No module named 'fastapi'`
-
-**Solution:**
-```bash
-# Make sure venv is activated
-source venv/bin/activate  # or .\venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-#### **3. Unicode Errors (Windows)**
-
-**Problem:** `UnicodeEncodeError` in console
-
-**Solution:** Console output uses ASCII-safe characters now. If still occurs:
-```bash
-# Set UTF-8 encoding
-chcp 65001
-python main.py
-```
-
-#### **4. PHP/Ruby Showing (Not Installed)**
-
-**Problem:** Agent shows vulnerabilities for software you don't have
-
-**Solution:** This has been fixed! Restart the agent:
-```bash
-# Stop agent (Ctrl+C)
-python main.py  # Restart
-```
-
-Now it will:
-- ✅ Only scan installed software
-- ✅ Mark demo data clearly
-- ✅ List not installed apps
-
-#### **5. Cache Not Clearing**
-
-**Problem:** "Clean Up Cache" doesn't clear cache
-
-**Solution:** Use "Clear ALL Cache" button for testing:
-- "🧹 Clean Up Old Cache" - Only removes entries > 7 days
-- "🗑️ Clear ALL Cache" - Removes everything (use this!)
-
-#### **6. Frontend Not Loading**
-
-**Problem:** `http://localhost:8000/frontend` shows 404
-
-**Solution:**
-```bash
-# Restart the agent
-Ctrl+C
-python main.py
-```
-
-#### **7. Reports Not Found**
-
-**Problem:** Reports not showing
-
-**Solution:**
-```bash
-# Create reports directory
-mkdir reports  # Linux/macOS
-New-Item -ItemType Directory -Path "reports"  # Windows
-```
-
-#### **8. NVD API Rate Limit**
-
-**Problem:** `429 Too Many Requests` from NVD
-
-**Solution:** Agent automatically:
-- ✅ Implements 0.6s delay between requests
-- ✅ Falls back to demo data
-- ✅ Caches results
-
-No action needed - this is expected behavior!
-
-### Debug Mode
-
-Enable detailed logging:
-
-```python
-# In main.py, add:
-import logging
-logging.basicConfig(level=logging.DEBUG)
-```
-
-### Getting Help
-
-1. Check console output for error messages
-2. Review logs
-3. Run test suite: `python test_agent.py`
-4. Check API docs: `http://localhost:8000/docs`
+- Run local assessments only on systems you own or are authorized to assess.
+- Treat generated reports as potentially sensitive because they may reveal installed software and known vulnerabilities.
+- Review vulnerability matches before making remediation decisions.
+- Keep dependencies and deployment environments updated.
+- Protect externally accessible API endpoints with suitable access controls before using the service in a sensitive environment.
 
 ---
 
-## 📚 Key Features Explained
+## Potential Areas for Further Development
 
-### 1. **No False Positives!**
+The modular design provides a foundation for extending the assessment workflow. Potential improvements include:
 
-**Problem (Before):**
-- Agent showed vulnerabilities for PHP, Ruby, Rails even if not installed
-- Used demo data for everything
-- Confusing results
+- More comprehensive software identification and version normalization.
+- Additional package-manager and operating-system integrations.
+- Improved CVE-to-product matching and validation.
+- Configurable NVD API credentials and request handling.
+- Authentication and authorization for API access.
+- Persistent database-backed asset and scan history.
+- Scheduled reassessment and change detection.
+- Integration with remediation tracking and security dashboards.
+- Additional vulnerability intelligence sources.
 
-**Solution (Now):**
-- ✅ **Two-stage verification**:
-  1. Detect potential software
-  2. Verify it's actually installed
-- ✅ Only scan verified software
-- ✅ Clear labels for demo data
-
-**Example:**
-```
-Request: Scan for ["python", "php", "ruby"]
-
-Results:
-✅ INSTALLED:
-   python v3.11.0 (scanned with real version)
-
-🎭 DEMO DATA:
-   php (not detected - using simulated data)
-   ruby (not detected - using simulated data)
-
-❌ NOT INSTALLED: (none)
-```
-
-### 2. **Smart Caching**
-
-**Cache Hit (Same scan within 24 hours):**
-- ⏱️ Instant response (<1 second)
-- 📦 Returns cached results
-- 🚀 No API calls needed
-- `"from_cache": true`
-
-**Cache Miss (New scan or >24 hours old):**
-- ⏱️ Full scan (10-30 seconds)
-- 🔍 Fresh NVD API queries
-- 📊 New report generation
-- `"from_cache": false`
-
-**Cache Management:**
-- **Auto-cleanup**: Entries > 7 days removed automatically
-- **Manual cleanup**: Remove old entries (>7 days)
-- **Clear all**: Reset cache completely (for testing)
-
-### 3. **Professional Reports**
-
-**JSON Report (`scan-xxx.json`):**
-```json
-{
-  "scan_id": "scan-20251128-120000",
-  "timestamp": "2025-11-28T12:00:00",
-  "total_vulnerabilities": 10,
-  "severity_counts": {
-    "CRITICAL": 2,
-    "HIGH": 3,
-    "MEDIUM": 4,
-    "LOW": 1
-  },
-  "vulnerabilities": [
-    {
-      "cve_id": "CVE-2024-1234",
-      "software": "python",
-      "version": "3.11.0",
-      "severity": "HIGH",
-      "cvss_score": 7.5,
-      "description": "...",
-      "remediation": "Update to version X.X.X"
-    }
-  ]
-}
-```
-
-**HTML Report (`scan-xxx.html`):**
-- 🎨 Color-coded by severity
-- 📊 Summary dashboard
-- 📋 Detailed vulnerability table
-- ⚠️ Warning boxes for demo data
-- 📥 Downloadable
-
-### 4. **Real System Scanning**
-
-**Windows:**
-- Registry: `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall`
-- WMI: `Win32_Product` queries
-- Directories: `C:\Program Files`, `C:\Program Files (x86)`
-
-**Linux:**
-- dpkg: `dpkg -l`
-- rpm: `rpm -qa`
-
-**macOS:**
-- Homebrew: `brew list --versions`
-
-**All Platforms:**
-- Python packages: `pip list --format=json`
+These are proposed directions, not claims about existing functionality.
 
 ---
 
-## 🎓 For Your Professor
+## Project Context
 
-### Demonstration Flow
+| Attribute | Details |
+|---|---|
+| Project | Security Vulnerability Assessment Agent |
+| Agent identifier | `sva_agent` |
+| Project type | Worker agent within a multi-agent system |
+| Academic context | Software Project Management, Fall 2025 |
+| Core language | Python |
+| API framework | FastAPI |
+| Vulnerability intelligence | National Vulnerability Database |
+| Deployment platform | Render |
 
-**1. Start the Agent:**
-```bash
-python main.py
-```
-
-**2. Open Frontend:**
-```
-http://localhost:8000/frontend
-```
-
-**3. Show Cache Functionality:**
-```
-Step 1: Click "🗑️ Clear ALL Cache"
-Step 2: Click "⚡ Quick Scan" (takes 10 seconds, from_cache: false)
-Step 3: Click "⚡ Quick Scan" again (instant!, from_cache: true)
-```
-**This proves caching works!**
-
-**4. Show Real Detection:**
-```
-Step 1: Click "🔍 Auto-Detect Scan"
-Step 2: Point out: Only shows installed software
-Step 3: Open HTML report
-Step 4: Show: No false positives!
-```
-
-**5. Show Demo vs Real:**
-```
-Step 1: Custom scan with ["python", "php"]
-Step 2: See: Python = installed, PHP = demo data
-Step 3: Open report
-Step 4: Show: Clear warning boxes
-```
-
-### Key Points to Mention
-
-1. **✅ Worker Agent** - Not a supervisor, receives tasks
-2. **✅ No LangChain/LangGraph** - Pure Python as required
-3. **✅ No LLM** - Structured JSON only
-4. **✅ Real System Scanning** - Actual software detection
-5. **✅ No False Positives** - Verification before scanning
-6. **✅ Professional Reports** - Both JSON and HTML
-7. **✅ Efficient Caching** - 24-hour validity, instant results
-8. **✅ Cloud Deployable** - Render.com ready
-9. **✅ Complete Documentation** - README, tests, guides
-10. **✅ Production Quality** - Error handling, logging, fallbacks
+SVA demonstrates an agent-oriented approach to cybersecurity automation: it accepts assessment objectives, coordinates specialized software components, consults external vulnerability intelligence, maintains reusable scan context, and communicates its findings to a supervising system through structured messages. Its current assessment logic is implemented through deterministic software workflows and external data sources; it does not depend on a large language model.
 
 ---
 
-## 📝 Project Status
+## License
 
-- ✅ **Code**: COMPLETE (2,000+ lines)
-- ✅ **Tests**: PASSING (3 test suites)
-- ✅ **Documentation**: COMPLETE
-- ✅ **Frontend**: COMPLETE
-- ✅ **Deployment**: READY
-- ✅ **Integration**: READY
+This project is distributed under the MIT License for educational and development purposes. Refer to the repository's license file for the applicable terms.
 
-**Status**: 🟢 **PRODUCTION READY**
+## Contact and Contributions
+
+Contributions and technical feedback are welcome. When extending the project, maintain the separation between software discovery, vulnerability assessment, caching, report generation, and API communication. Add or update tests when changing assessment logic or API behaviour.
 
 ---
 
-## 🤝 Contributing
+**Intelligent Security Vulnerability Assessment Agent**  
+*An autonomous worker agent for software inventory, vulnerability intelligence, and security reporting.*
 
-This project was built for a university Multi-Agent System project. For improvements or issues:
-
-1. Test thoroughly
-2. Document changes
-3. Update tests
-4. Follow existing code style
-
----
-
-## 📄 License
-
-MIT License - Free to use for educational purposes
-
----
-
-## 📞 Support
-
-- **Documentation**: You're reading it!
-- **API Docs**: `http://localhost:8000/docs`
-- **Test Suite**: `python test_agent.py`
-- **Issues**: Check console output for detailed errors
-
----
-
-## 🏆 Success Metrics
-
-**What makes this agent great:**
-
-1. ✅ **Accurate** - No false positives, verified detection
-2. ✅ **Fast** - Caching for instant repeated scans
-3. ✅ **Professional** - Beautiful reports, clean code
-4. ✅ **User-Friendly** - Web frontend for easy testing
-5. ✅ **Production-Ready** - Error handling, logging, deployment
-6. ✅ **Well-Documented** - Comprehensive README
-7. ✅ **Tested** - Multiple test suites
-8. ✅ **Compliant** - Follows all project requirements
-
----
-
-**Built with ❤️ for SPM Fall 2025**
-
-**Last Updated**: November 28, 2025  
-**Version**: 2.0.0  
-**Status**: Production Ready 🚀
-
----
-
-## 🔗 Quick Links
-
-- Frontend: `http://localhost:8000/frontend`
-- API Docs: `http://localhost:8000/docs`
-- Health Check: `http://localhost:8000/health`
-- Reports: `http://localhost:8000/reports/`
-
----
-
-**🛡️ Stay Secure! 🛡️**
